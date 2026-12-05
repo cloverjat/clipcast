@@ -1,0 +1,7 @@
+services:
+  clipcast:
+    build: .
+    env_file: .env
+    volumes:
+      - ./:/data
+    restart: unless-stopped

@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clipcast"
+version = "0.1.0"
+description = "Turn long videos and live streams into captioned vertical shorts and auto-post them to YouTube, TikTok, Instagram and X."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Clover", email = "noreply@github.com" }]
+keywords = ["video", "clips", "shorts", "tiktok", "reels", "automation", "ffmpeg", "whisper"]
+dependencies = ["yt-dlp>=2024.1.1", "pyyaml>=6", "requests>=2.31"]
+
+[project.optional-dependencies]
+whisper = ["faster-whisper>=1.0"]
+youtube = ["google-api-python-client>=2.100", "google-auth-oauthlib>=1.2"]
+x = ["tweepy>=4.14"]
+all = ["clipcast[whisper,youtube,x]"]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+clipcast = "clipcast.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/cloverjat/clipcast"
+Issues = "https://github.com/cloverjat/clipcast/issues"
+
+[tool.setuptools.packages.find]
+include = ["clipcast*"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "UP", "B", "I"]
+ignore = ["E501"]

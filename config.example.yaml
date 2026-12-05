@@ -1,0 +1,39 @@
+# Copy to config.yaml and edit. Secrets go in .env, not here.
+workdir: clipcast_data
+
+clip:
+  count: 3            # clips per video (or per live chunk)
+  min_seconds: 15
+  max_seconds: 59
+  layout: blur        # blur = full frame + blurred background, crop = center crop
+  caption_style: bold # bold | minimal
+  words_per_line: 3
+  # hook_sfx: assets/whoosh.mp3   # optional sound at the start of every clip
+
+ai:
+  # Any OpenAI-compatible API. Leave the key empty to use built-in heuristics (free).
+  base_url: https://api.openai.com/v1   # or https://api.groq.com/openai/v1, http://localhost:11434/v1 (Ollama)
+  model: gpt-4o-mini
+  whisper_model: small                  # tiny | base | small | medium | large-v3
+  # language: en
+
+post:
+  platforms: []        # e.g. [youtube, tiktok, instagram, x]
+  interval_minutes: 60 # space out posts per platform
+  hashtags: []         # always added, e.g. [clips, podcast]
+  dry_run: false
+
+live:
+  chunk_minutes: 10    # clip the stream every N minutes while it's live
+  poll_seconds: 120    # how often to check if the channel went live
+
+platforms:
+  youtube:
+    privacy: public    # public | unlisted | private
+  tiktok:
+    mode: direct       # direct = post now, draft = send to TikTok inbox
+    privacy: SELF_ONLY # PUBLIC_TO_EVERYONE only after TikTok audits your app
+  instagram:
+    api_version: v21.0
+    # public_url_base: https://cdn.example.com/clips  # optional, otherwise uploads directly
+  x: {}
