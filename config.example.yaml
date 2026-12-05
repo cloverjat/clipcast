@@ -5,21 +5,24 @@ clip:
   count: 3            # clips per video (or per live chunk)
   min_seconds: 15
   max_seconds: 59
-  layout: blur        # blur = full frame + blurred background, crop = center crop
+  layout: blur        # blur = full frame + blurred background | crop = center crop | zoom = crop + slow push-in
+  angle: any          # any | funny | hype | insight | drama | motivational | story
+  hook_title: true    # hook title bar at the top of each clip
   caption_style: bold # bold | minimal
   words_per_line: 3
   # hook_sfx: assets/whoosh.mp3   # optional sound at the start of every clip
 
 ai:
-  # Any OpenAI-compatible API. Leave the key empty to use built-in heuristics (free).
+  # Optional. Leave the key empty to use the free built-in picker.
+  # Free options: Groq free tier, or Ollama running locally.
   base_url: https://api.openai.com/v1   # or https://api.groq.com/openai/v1, http://localhost:11434/v1 (Ollama)
   model: gpt-4o-mini
   whisper_model: small                  # tiny | base | small | medium | large-v3
   # language: en
 
 post:
-  platforms: []        # e.g. [youtube, tiktok, instagram, x]
-  interval_minutes: 60 # space out posts per platform
+  platforms: []        # e.g. [youtube, tiktok, instagram]  (x is blocked: paid API)
+  interval_minutes: 60 # one post every N minutes per platform (override with --every 30m / 2h)
   hashtags: []         # always added, e.g. [clips, podcast]
   dry_run: false
 
@@ -36,4 +39,4 @@ platforms:
   instagram:
     api_version: v21.0
     # public_url_base: https://cdn.example.com/clips  # optional, otherwise uploads directly
-  x: {}
+  # x: blocked, captions are saved in each clip's .json for manual posting

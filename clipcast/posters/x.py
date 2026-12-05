@@ -1,7 +1,10 @@
 """X (Twitter) via tweepy: chunked media upload, then a post with the video attached.
 
-Setup: create an app at developer.x.com with Read and Write permissions and generate the
-user access token + secret. Video upload may require a paid API tier.
+BLOCKED: clipcast is free to run, and X video posting needs a paid API tier, so auto-posting
+to X is turned off. clipcast still writes an X caption for every clip (in the clip's .json
+file), so you can post it to X yourself.
+
+The code is kept so it can be switched back on later: set `blocked = ""` below.
 """
 from __future__ import annotations
 
@@ -14,6 +17,10 @@ from .base import Poster, PosterError, PostResult
 class XPoster(Poster):
     name = "x"
     required_env = ("X_API_KEY", "X_API_SECRET", "X_ACCESS_TOKEN", "X_ACCESS_SECRET")
+    blocked = (
+        "auto-posting to X is off because it needs a paid API. Your X caption is saved in each "
+        "clip's .json file, so you can post the clip to X yourself."
+    )
 
     def post(self, video: Path, caption: str) -> PostResult:
         self.check()

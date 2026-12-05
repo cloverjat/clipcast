@@ -27,6 +27,12 @@ def video_filter(settings: ClipSettings, ass_name: str | None) -> str:
     w, h = settings.width, settings.height
     if settings.layout == "crop":
         chain = f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1"
+    elif settings.layout == "zoom":  # center crop with a slow push-in, keeps the shot moving
+        chain = (
+            f"[0:v]scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
+            f"zoompan=z='min(1+0.0007*on,1.18)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+            f":d=1:s={w}x{h}:fps=30,setsar=1"
+        )
     else:  # blur: whole frame visible, blurred copy fills the background
         chain = (
             f"[0:v]split=2[bg][fg];"
@@ -54,10 +60,12 @@ def render_clip(
 
     ass_name = None
     words = words_in_range(segments, highlight.start, highlight.end)
-    if words:
+    title = highlight.title if settings.hook_title else ""
+    if words or title:
         ass_name = f"{name}.ass"
         (out_dir / ass_name).write_text(
-            build_ass(words, settings.width, settings.height, settings.caption_style, settings.words_per_line),
+            build_ass(words, settings.width, settings.height, settings.caption_style, settings.words_per_line,
+                      title=title, duration=highlight.duration),
             encoding="utf-8",
         )
 

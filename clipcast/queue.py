@@ -36,13 +36,14 @@ class Job:
 class PostQueue:
     def __init__(self, db_path: Path):
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(db_path)
+        self.db = sqlite3.connect(db_path, timeout=30)
         self.db.executescript(SCHEMA)
 
     def add(self, clip_path: Path, platform: str, caption: str, interval_minutes: int) -> None:
         """Queue a post, spaced `interval_minutes` after the last one for the same platform."""
         row = self.db.execute(
-            "SELECT MAX(not_before) FROM jobs WHERE platform=? AND status='pending'", (platform,)
+            # count already-posted jobs too, so spacing holds across live-stream chunks
+            "SELECT MAX(not_before) FROM jobs WHERE platform=? AND status IN ('pending','posted')", (platform,)
         ).fetchone()
         now = time.time()
         last = row[0] or 0
@@ -81,6 +82,12 @@ class PostQueue:
             (status, attempts, error[:1000], time.time() + retry_minutes * 60, job.id),
         )
         self.db.commit()
+
+    def pending_count(self) -> int:
+        return self.db.execute("SELECT COUNT(*) FROM jobs WHERE status='pending'").fetchone()[0]
+
+    def next_due_at(self) -> float | None:
+        return self.db.execute("SELECT MIN(not_before) FROM jobs WHERE status='pending'").fetchone()[0]
 
     def summary(self) -> dict[str, dict[str, int]]:
         out: dict[str, dict[str, int]] = {}

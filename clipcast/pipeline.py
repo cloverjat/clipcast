@@ -8,10 +8,10 @@ from dataclasses import asdict
 from .config import Config
 from .highlights import find_highlights
 from .models import Clip
-from .posters import PosterError, get_poster
+from .posters import PosterError, active_platforms, get_poster
 from .queue import PostQueue
 from .render import render_clip
-from .social import write_captions
+from .social import LIMITS, write_captions
 from .sources import SourceVideo
 from .transcribe import transcribe
 
@@ -23,7 +23,7 @@ def clip_video(src: SourceVideo, cfg: Config, count: int | None = None) -> list[
         cfg.clip.count = count
     log.info("Transcribing %s", src.path.name)
     segments = transcribe(src.path, cfg.ai.whisper_model, cfg.ai.language)
-    log.info("Finding the best moments")
+    log.info("Finding the best %s moments", cfg.clip.angle if cfg.clip.angle != "any" else "")
     highlights = find_highlights(segments, cfg.clip, cfg.ai)
     if not highlights:
         log.warning("No speech found, nothing to clip")
@@ -34,8 +34,8 @@ def clip_video(src: SourceVideo, cfg: Config, count: int | None = None) -> list[
     for i, h in enumerate(highlights, 1):
         log.info("Rendering clip %d/%d (%.0fs-%.0fs)", i, len(highlights), h.start, h.end)
         path = render_clip(src.path, h, segments, out_dir, cfg.clip, i)
-        captions = write_captions(h, cfg.post.platforms or ["youtube", "tiktok", "instagram", "x"],
-                                  cfg.ai, cfg.post.hashtags, src.title)
+        # Captions for every platform, including ones you post to by hand (like X)
+        captions = write_captions(h, list(LIMITS), cfg.ai, cfg.post.hashtags, src.title, cfg.clip.angle)
         clip = Clip(path, h, src.title, src.url, captions)
         path.with_suffix(".json").write_text(
             json.dumps({"highlight": asdict(h), "captions": captions, "source": src.url}, indent=2)
@@ -45,22 +45,30 @@ def clip_video(src: SourceVideo, cfg: Config, count: int | None = None) -> list[
 
 
 def queue_clips(clips: list[Clip], cfg: Config) -> int:
+    platforms, blocked = active_platforms(cfg.post.platforms)
+    for b in blocked:
+        log.warning("%s auto-posting is off (paid API). Its caption is saved in each clip's .json.", b)
     q = PostQueue(cfg.db_path)
     n = 0
     for clip in clips:
-        for platform in cfg.post.platforms:
+        for platform in platforms:
             caption = clip.captions.get(platform, clip.highlight.title or clip.highlight.text[:100])
             q.add(clip.path, platform, caption, cfg.post.interval_minutes)
             n += 1
     return n
 
 
-def post_due(cfg: Config, dry_run: bool = False) -> list[str]:
-    """Post every job that's due now. Returns human-readable result lines."""
+def post_due(cfg: Config, dry_run: bool = False, consume_dry_run: bool = False) -> list[str]:
+    """Post every job that's due now. Returns human-readable result lines.
+
+    consume_dry_run marks dry-run jobs as done, so a scheduled dry run moves through the queue.
+    """
     q = PostQueue(cfg.db_path)
     lines = []
     for job in q.due():
         if dry_run or cfg.post.dry_run:
+            if consume_dry_run:
+                q.mark_posted(job, "dry-run")
             lines.append(f"[dry-run] {job.platform}: {job.clip_path.name} | {job.caption[:60]}")
             continue
         try:

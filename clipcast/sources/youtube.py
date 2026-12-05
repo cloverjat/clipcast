@@ -63,6 +63,49 @@ def live_status(channel_url: str) -> dict | None:
     return info if info and info.get("is_live") else None
 
 
+def probe(url: str) -> dict:
+    """Look up a URL without downloading. Has is_live=True for streams that are live now."""
+    yt_dlp = _ytdlp()
+    with yt_dlp.YoutubeDL({"quiet": True, "noprogress": True}) as ydl:
+        return ydl.extract_info(url, download=False) or {}
+
+
+def record_live(
+    url: str,
+    out_dir: Path,
+    chunk_minutes: int,
+    stop: Callable[[], bool] = lambda: False,
+) -> Iterator[SourceVideo]:
+    """Record a live stream in chunks until it ends. Yields each finished chunk right away,
+    so clips can be made and posted while the stream is still going."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        raise SystemExit("FFmpeg not found.")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    info = live_status(url)
+    if not info:
+        return
+    stream_url = info.get("url") or _best_url(info)
+    title = info.get("title", "live")
+    vid = info.get("id", "live")
+    n = 0
+    while not stop():
+        n += 1
+        chunk = out_dir / f"{vid}-part{n:03d}.mp4"
+        cmd = [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-i", stream_url, "-t", str(chunk_minutes * 60), "-c", "copy", str(chunk),
+        ]
+        subprocess.run(cmd, check=False)
+        if chunk.exists() and chunk.stat().st_size > 100_000:
+            yield SourceVideo(chunk, f"{title} (part {n})", url, f"{vid}-{n}")
+        # Stream ended? Stop. Still live? Refresh the stream URL (they expire) and keep going.
+        info = live_status(url)
+        if not info:
+            return
+        stream_url = info.get("url") or _best_url(info)
+
+
 def record_chunks(
     channel_url: str,
     out_dir: Path,
@@ -70,40 +113,12 @@ def record_chunks(
     poll_seconds: int,
     stop: Callable[[], bool] = lambda: False,
 ) -> Iterator[SourceVideo]:
-    """Wait for a channel to go live, then yield one recorded chunk every `chunk_minutes`.
-
-    Each chunk is a normal mp4 the rest of the pipeline can clip right away, so clips
-    get posted while the stream is still going.
-    """
-    ffmpeg = shutil.which("ffmpeg")
-    if not ffmpeg:
-        raise SystemExit("FFmpeg not found.")
-    out_dir.mkdir(parents=True, exist_ok=True)
+    """Wait for a channel to go live, record it until it ends, then wait for the next stream."""
     while not stop():
-        info = live_status(channel_url)
-        if not info:
+        if live_status(channel_url):
+            yield from record_live(channel_url, out_dir, chunk_minutes, stop)
+        else:
             time.sleep(poll_seconds)
-            continue
-        stream_url = info.get("url") or _best_url(info)
-        title = info.get("title", "live")
-        vid = info.get("id", "live")
-        n = 0
-        while not stop() and live_status(channel_url):
-            n += 1
-            chunk = out_dir / f"{vid}-part{n:03d}.mp4"
-            cmd = [
-                ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
-                "-i", stream_url, "-t", str(chunk_minutes * 60), "-c", "copy", str(chunk),
-            ]
-            result = subprocess.run(cmd)
-            if result.returncode != 0 or not chunk.exists() or chunk.stat().st_size < 100_000:
-                # stream URLs expire; refresh and try again
-                info = live_status(channel_url)
-                if not info:
-                    break
-                stream_url = info.get("url") or _best_url(info)
-                continue
-            yield SourceVideo(chunk, f"{title} (part {n})", channel_url, f"{vid}-{n}")
 
 
 def _best_url(info: dict) -> str:

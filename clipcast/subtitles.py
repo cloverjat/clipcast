@@ -10,6 +10,10 @@ STYLES = {
     "minimal": "Style: Default,Arial,70,&H00FFFFFF,&H0000FFFF,&H00000000,&H80000000,"
     "-1,0,0,0,100,100,0,0,1,3,0,2,80,80,420,1",
 }
+TITLE_STYLE = (
+    "Style: Title,Arial Black,64,&H00FFFFFF,&H00FFFFFF,&H00000000,&HB4000000,"
+    "-1,0,0,0,100,100,0,0,3,14,0,8,70,70,170,1"
+)
 HIGHLIGHT_COLOR = r"{\c&H00E5FF&}"  # yellow (BGR) for the word being spoken
 
 
@@ -37,7 +41,15 @@ def words_in_range(segments: list[Segment], start: float, end: float) -> list[Wo
     return words
 
 
-def build_ass(words: list[Word], width: int, height: int, style: str = "bold", per_line: int = 3) -> str:
+def build_ass(
+    words: list[Word],
+    width: int,
+    height: int,
+    style: str = "bold",
+    per_line: int = 3,
+    title: str = "",
+    duration: float = 0.0,
+) -> str:
     header = (
         "[Script Info]\nScriptType: v4.00+\n"
         f"PlayResX: {width}\nPlayResY: {height}\nWrapStyle: 0\n\n"
@@ -45,10 +57,13 @@ def build_ass(words: list[Word], width: int, height: int, style: str = "bold", p
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, "
         "BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, "
         "BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"{STYLES.get(style, STYLES['bold'])}\n\n"
+        f"{STYLES.get(style, STYLES['bold'])}\n{TITLE_STYLE}\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
     events: list[str] = []
+    if title:
+        # Hook title in a dark box at the top for the whole clip
+        events.append(f"Dialogue: 1,{_ts(0)},{_ts(max(duration, 1))},Title,,0,0,0,,{_escape(title.upper())}")
     per_line = max(per_line, 1)
     for i in range(0, len(words), per_line):
         group = words[i : i + per_line]

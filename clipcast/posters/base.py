@@ -31,6 +31,8 @@ class Poster(ABC):
     name: str = "base"
     #: env vars that must be set for this poster to work
     required_env: tuple[str, ...] = ()
+    #: if set, this platform is turned off and this message explains why
+    blocked: str = ""
 
     def __init__(self, options: dict[str, Any] | None = None):
         self.options = options or {}
@@ -39,6 +41,8 @@ class Poster(ABC):
         return [k for k in self.required_env if not os.getenv(k)]
 
     def check(self) -> None:
+        if self.blocked:
+            raise PosterError(f"{self.name}: {self.blocked}")
         missing = self.missing_env()
         if missing:
             raise PosterError(f"{self.name}: missing env vars {', '.join(missing)}")

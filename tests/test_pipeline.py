@@ -26,7 +26,7 @@ def test_clip_queue_and_dry_run_post(tmp_path, monkeypatch):
 
     clips = pipeline.clip_video(SourceVideo(src, "Talk", str(src), "talk"), cfg)
     assert len(clips) == 2 and all(c.path.exists() for c in clips)
-    assert set(clips[0].captions) == {"tiktok", "youtube"}
+    assert set(clips[0].captions) == {"tiktok", "youtube", "instagram", "x"}
     assert pipeline.queue_clips(clips, cfg) == 4
     lines = pipeline.post_due(cfg, dry_run=True)
     assert len(lines) == 2 and all(line.startswith("[dry-run]") for line in lines)

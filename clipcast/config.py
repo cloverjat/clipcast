@@ -20,7 +20,9 @@ class ClipSettings:
     max_seconds: float = 59
     width: int = 1080
     height: int = 1920
-    layout: str = "blur"  # "blur" (fit + blurred background) or "crop" (center crop)
+    layout: str = "blur"  # blur (fit + blurred background) | crop (center crop) | zoom (crop + slow push-in)
+    angle: str = "any"  # any | funny | hype | insight | drama | motivational | story
+    hook_title: bool = True  # show a hook title at the top of the clip
     caption_style: str = "bold"  # "bold" or "minimal"
     words_per_line: int = 3
     hook_sfx: str | None = None  # optional path to a short sound played at clip start

@@ -96,7 +96,7 @@ def test_queue_spacing_and_retry(tmp_path):
 
 
 def test_registry_and_missing_env(monkeypatch):
-    assert set(REGISTRY) == {"youtube", "tiktok", "x", "instagram"}
+    assert set(REGISTRY) == {"youtube", "tiktok", "x", "instagram"}  # x is registered but blocked
     for k in ("TIKTOK_ACCESS_TOKEN", "IG_USER_ID", "IG_ACCESS_TOKEN"):
         monkeypatch.delenv(k, raising=False)
     with pytest.raises(PosterError):

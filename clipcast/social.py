@@ -40,7 +40,12 @@ def fallback_caption(h: Highlight, platform: str, extra_tags: list[str]) -> str:
 
 
 def write_captions(
-    h: Highlight, platforms: list[str], ai: AISettings, extra_tags: list[str], source_title: str = ""
+    h: Highlight,
+    platforms: list[str],
+    ai: AISettings,
+    extra_tags: list[str],
+    source_title: str = "",
+    angle: str = "any",
 ) -> dict[str, str]:
     platforms = [p for p in platforms if p in LIMITS]
     if not platforms:
@@ -52,7 +57,7 @@ def write_captions(
             "You write social media captions for short vertical video clips. Plain, natural "
             "wording that sounds like a real person. No emojis spam, no clickbait lies, "
             "nothing the clip doesn't actually show.",
-            f"Source video: {source_title}\nClip transcript: {h.text}\n\n"
+            f"Source video: {source_title}\nClip angle: {angle}\nClip transcript: {h.text}\n\n"
             f"Write captions as JSON with these keys:\n{wanted}",
         )
         if not isinstance(data, dict):

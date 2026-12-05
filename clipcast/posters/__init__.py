@@ -16,10 +16,21 @@ REGISTRY: dict[str, type[Poster]] = {
 }
 
 
+def active_platforms(names: list[str]) -> tuple[list[str], list[str]]:
+    """Split requested platforms into (usable, blocked)."""
+    usable, blocked = [], []
+    for n in names:
+        if n in REGISTRY and REGISTRY[n].blocked:
+            blocked.append(n)
+        else:
+            usable.append(n)
+    return usable, blocked
+
+
 def get_poster(name: str, options: dict[str, Any] | None = None) -> Poster:
     if name not in REGISTRY:
         raise PosterError(f"unknown platform '{name}'. Available: {', '.join(REGISTRY)}")
     return REGISTRY[name](options)
 
 
-__all__ = ["REGISTRY", "Poster", "PosterError", "PostResult", "get_poster"]
+__all__ = ["REGISTRY", "PostResult", "Poster", "PosterError", "active_platforms", "get_poster"]
