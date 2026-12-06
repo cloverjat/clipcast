@@ -11,7 +11,7 @@ clipcast go "https://youtube.com/watch?v=..." -n 5 --every 1h --angle funny --la
 ```
 
 ```
-YouTube link / live channel
+YouTube / Twitch / Kick link or live channel
         │
         ▼
   download / record ──► transcribe (Whisper, local) ──► pick best moments (AI or heuristics)
@@ -29,7 +29,7 @@ YouTube link / live channel
 - **You set the schedule**: how many clips, and one post every 1 minute, 30 minutes, 2 hours...
 - **Angles**: tell it what kind of moments you want: `funny`, `hype`, `insight`, `drama`, `motivational`, `story`
 - **Layouts**: `blur` (full frame), `crop` (fills the screen), `zoom` (fills + slow push-in), plus a hook title bar on top
-- **Live auto-clipping**: clips every few minutes while the stream is live, stops when it ends
+- **Live auto-clipping** on **YouTube, Twitch and Kick**: clips every few minutes while the stream is live, stops when it ends
 - **Any YouTube video, VOD or local file** in, ready-to-post shorts out
 - **Local transcription** with [faster-whisper](https://github.com/SYSTRAN/faster-whisper), no paid speech API needed
 - **Smart moment picking** with any OpenAI-compatible model (OpenAI, Groq, OpenRouter, local Ollama), plus a free built-in fallback
@@ -138,7 +138,6 @@ Only clip and post content you own or have permission to use. Reposting other cr
 ## Roadmap
 
 - [ ] Face tracking for smarter vertical crops
-- [ ] Twitch and Kick live sources
 - [ ] Web dashboard to review clips before they post
 - [ ] Facebook Reels, Threads and Bluesky posters
 - [ ] Emoji and sound-effect auto-placement on key words

@@ -1,4 +1,4 @@
-"""Download YouTube videos/VODs and record live streams, via yt-dlp."""
+"""Download videos/VODs and record live streams from YouTube, Twitch and Kick, via yt-dlp."""
 from __future__ import annotations
 
 import shutil
@@ -7,6 +7,7 @@ import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse
 
 
 @dataclass
@@ -46,15 +47,31 @@ def download(url: str, out_dir: Path, max_height: int = 1080) -> SourceVideo:
     return SourceVideo(path, info.get("title", path.stem), url, info.get("id", path.stem))
 
 
+def platform_of(url: str) -> str:
+    """Which site a link is from: youtube, twitch, kick or other."""
+    host = urlparse(url if "//" in url else "https://" + url).netloc.lower()
+    for name, domains in (("youtube", ("youtube.com", "youtu.be")), ("twitch", ("twitch.tv",)), ("kick", ("kick.com",))):
+        if any(host == d or host.endswith("." + d) for d in domains):
+            return name
+    return "other"
+
+
+def live_url(channel_url: str) -> str:
+    """The URL to check for a live stream. YouTube channels need /live added;
+    Twitch and Kick channel links already point at the live stream."""
+    url = channel_url.rstrip("/")
+    if platform_of(url) == "youtube" and not url.endswith("/live") and "watch?v=" not in url:
+        url += "/live"
+    return url
+
+
 def live_status(channel_url: str) -> dict | None:
     """Return stream info if the channel is live right now, else None.
 
-    channel_url can be a channel (https://youtube.com/@name) or a /live URL.
+    Works for YouTube (channel or /live URL), Twitch (twitch.tv/name) and Kick (kick.com/name).
     """
     yt_dlp = _ytdlp()
-    url = channel_url.rstrip("/")
-    if not url.endswith("/live") and "watch?v=" not in url:
-        url += "/live"
+    url = live_url(channel_url)
     try:
         with yt_dlp.YoutubeDL({"quiet": True, "noprogress": True}) as ydl:
             info = ydl.extract_info(url, download=False)

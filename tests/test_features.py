@@ -99,3 +99,18 @@ def test_config_defaults_are_free():
     cfg = Config()
     assert cfg.ai.api_key is None
     assert cfg.post.platforms == []
+
+
+def test_platform_detection_and_live_urls():
+    from clipcast.sources import live_url, platform_of
+
+    assert platform_of("https://www.youtube.com/@abc") == "youtube"
+    assert platform_of("https://youtu.be/xyz") == "youtube"
+    assert platform_of("https://www.twitch.tv/kaicenat") == "twitch"
+    assert platform_of("https://kick.com/adinross") == "kick"
+    assert platform_of("https://example.com/v") == "other"
+    assert platform_of("https://notyoutube.com/x") == "other"
+    assert live_url("https://youtube.com/@abc") == "https://youtube.com/@abc/live"
+    assert live_url("https://youtube.com/watch?v=123") == "https://youtube.com/watch?v=123"
+    assert live_url("https://www.twitch.tv/kaicenat/") == "https://www.twitch.tv/kaicenat"
+    assert live_url("https://kick.com/adinross") == "https://kick.com/adinross"
