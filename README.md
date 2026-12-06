@@ -2,7 +2,7 @@
 
 **Turn long videos and live streams into captioned vertical shorts, then auto-post them to YouTube Shorts, TikTok and Instagram Reels on your schedule.**
 
-Send one link and walk away. clipcast checks if it's a live stream or a finished video, clips it (live streams get clipped while they're still going), picks moments that match the **angle** you choose, adds a hook title and word-by-word captions, and posts one clip every N minutes or hours.
+Send one link from **YouTube, Twitch or Kick** and walk away. clipcast checks if it's a live stream or a finished video, clips it (live streams get clipped while they're still going), picks moments that match the **angle** you choose, adds a hook title and word-by-word captions, and posts one clip every N minutes or hours.
 
 **100% free to run.** No paid APIs needed: transcription runs on your machine, moment picking works without an AI key, and only platforms with free posting APIs are switched on.
 
@@ -41,6 +41,8 @@ YouTube / Twitch / Kick link or live channel
 - **X captions included**: X auto-posting is off (its API is paid), but every clip gets an X caption you can post by hand
 
 ## Quick start
+
+**New to this? Follow the [step-by-step guide for Windows](docs/GETTING_STARTED.md).** It needs no coding.
 
 You need Python 3.10+ and [FFmpeg](https://ffmpeg.org/download.html) on your PATH.
 
