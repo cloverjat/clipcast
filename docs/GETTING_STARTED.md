@@ -95,3 +95,17 @@ It clips every 10 minutes while the stream is live and stops when the stream end
 - **Nothing downloads from Kick or Twitch**: update the downloader with `pip install -U yt-dlp`.
 - **It's slow**: change `whisper_model: small` to `tiny` in `config.yaml` for faster, less accurate captions.
 - **Still stuck**: open an issue on GitHub and paste the error.
+
+## Control it from Telegram
+
+You can run everything from your phone instead of the terminal.
+
+1. In Telegram, message **@BotFather**, send `/newbot`, pick a name, and copy the token it gives you.
+2. Put it in `.env`: `TELEGRAM_BOT_TOKEN=123456:ABC...`
+3. Run `clipcast bot`, then message your new bot once. It replies with your chat id.
+4. Put that in `.env` as `TELEGRAM_CHAT_ID=...` and restart `clipcast bot`.
+
+From then on, send the bot a YouTube, Twitch or Kick link. It shows buttons for how many clips, what kind of
+moments, layout, which platforms and how often to post. Pick "Approve each" and it sends you every clip to tap
+**Post it** or **Skip**, or pick "Auto-post" to let it run alone. `/status`, `/post` and `/stop` work too.
+The bot only obeys the chat id you set.

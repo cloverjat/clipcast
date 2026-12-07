@@ -40,6 +40,10 @@ YouTube / Twitch / Kick link or live channel
 - **Plugin posters**: add a new platform in one file
 - **X captions included**: X auto-posting is off (its API is paid), but every clip gets an X caption you can post by hand
 
+## Telegram control
+
+`clipcast bot` lets you drive everything from a Telegram chat: send a link, tap buttons to choose clips, angle, layout, platforms and posting gap, approve each clip or let it auto-post. See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md#control-it-from-telegram).
+
 ## Quick start
 
 **New to this? Follow the [step-by-step guide for Windows](docs/GETTING_STARTED.md).** It needs no coding.

@@ -207,6 +207,27 @@ def cmd_auth(args, cfg) -> int:
     return 1
 
 
+def cmd_bot(args, cfg) -> int:
+    import os
+
+    from .telegram_bot import Bot, TelegramAPI
+
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token:
+        print("TELEGRAM_BOT_TOKEN is missing. Make a bot with @BotFather and put the token in .env.")
+        return 1
+    chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    owner = int(chat) if chat.lstrip("-").isdigit() else None
+    if owner is None:
+        print("TELEGRAM_CHAT_ID isn't set yet. Message your bot; it will reply with your id to put in .env.")
+    print("Bot running. Control it from Telegram. Ctrl+C to stop.")
+    try:
+        Bot(cfg, TelegramAPI(token), owner, args.dry_run).run()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="clipcast", description="Clip long videos into shorts and auto-post them.")
     p.add_argument("-c", "--config", default="config.yaml")
@@ -239,6 +260,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--loop", action="store_true", help="keep running and post on schedule")
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_post)
+
+    s = sub.add_parser("bot", help="control clipcast from a Telegram bot")
+    s.add_argument("--dry-run", action="store_true", help="never really post")
+    s.set_defaults(fn=cmd_bot)
 
     sub.add_parser("status", help="show the post queue").set_defaults(fn=cmd_status)
     sub.add_parser("doctor", help="check your setup").set_defaults(fn=cmd_doctor)
