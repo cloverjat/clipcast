@@ -184,6 +184,9 @@ class Bot:
             return
         chat_id = msg["chat"]["id"]
         text = (msg.get("text") or "").strip()
+        if self.owner_id is None and text.split("@")[0].lower() == "/start":
+            self.claim(chat_id)
+            return
         if self.owner_id is None or chat_id != self.owner_id:
             # Never obey strangers. Tell the owner-to-be their id so they can lock the bot to themselves.
             self.api.call("sendMessage", chat_id=chat_id, text=(
@@ -191,6 +194,16 @@ class Bot:
                 "the bot. Until then I won't do anything."))
             return
         self.on_text(text)
+
+    def claim(self, chat_id: int) -> None:
+        """First /start becomes the owner and is remembered in .env. Do this right after creating the bot."""
+        self.owner_id = chat_id
+        try:
+            with open(".env", "a", encoding="utf-8") as f:
+                f.write(f"\nTELEGRAM_CHAT_ID={chat_id}\n")
+        except OSError as e:
+            log.warning("couldn't save chat id to .env: %s", e)
+        self.say("👋 You're set as the owner. I'll only obey this chat.\n\n" + HELP)
 
     def _allowed(self, user_id, chat_id) -> bool:
         return self.owner_id is not None and chat_id == self.owner_id

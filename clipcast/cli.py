@@ -219,7 +219,7 @@ def cmd_bot(args, cfg) -> int:
     chat = os.getenv("TELEGRAM_CHAT_ID", "").strip()
     owner = int(chat) if chat.lstrip("-").isdigit() else None
     if owner is None:
-        print("TELEGRAM_CHAT_ID isn't set yet. Message your bot; it will reply with your id to put in .env.")
+        print("No TELEGRAM_CHAT_ID yet: open your bot in Telegram and send /start. The first chat to do that becomes the owner.")
     print("Bot running. Control it from Telegram. Ctrl+C to stop.")
     try:
         Bot(cfg, TelegramAPI(token), owner, args.dry_run).run()

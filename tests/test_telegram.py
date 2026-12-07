@@ -108,3 +108,13 @@ def test_help_and_status(tmp_path):
     bot.handle_update(msg("/status"))
     bot.handle_update(msg("hello"))
     assert "Queue is empty." in api.texts()
+
+
+def test_first_start_claims_ownership(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    bot, api = make(tmp_path)
+    bot.owner_id = None
+    bot.handle_update(msg("/start", chat=5))
+    assert bot.owner_id == 5 and "TELEGRAM_CHAT_ID=5" in (tmp_path / ".env").read_text()
+    bot.handle_update(msg("https://youtu.be/a", chat=99))
+    assert bot.draft is None
