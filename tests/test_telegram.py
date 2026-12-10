@@ -118,3 +118,14 @@ def test_first_start_claims_ownership(tmp_path, monkeypatch):
     assert bot.owner_id == 5 and "TELEGRAM_CHAT_ID=5" in (tmp_path / ".env").read_text()
     bot.handle_update(msg("https://youtu.be/a", chat=99))
     assert bot.draft is None
+
+
+def test_set_buttons_cannot_change_other_fields(tmp_path):
+    bot, api = make(tmp_path)
+    bot.handle_update(msg("https://youtu.be/abc"))
+    bot.handle_update(press("set:url:https://evil.example/x"))
+    bot.handle_update(press("set:platforms:all"))
+    bot.handle_update(press("set:count:lots"))
+    d = bot.draft
+    assert d.url == "https://youtu.be/abc"
+    assert isinstance(d.platforms, list) and isinstance(d.count, int)

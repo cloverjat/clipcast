@@ -18,6 +18,18 @@ def require_ffmpeg() -> str:
     return path
 
 
+def has_audio(path: Path) -> bool:
+    """True if the file has an audio stream. Assumes yes when ffprobe isn't around."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return True
+    res = subprocess.run(
+        [ffprobe, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=False,
+    )
+    return bool(res.stdout.strip())
+
+
 def slugify(text: str, max_len: int = 40) -> str:
     slug = re.sub(r"[^a-zA-Z0-9]+", "-", text.lower()).strip("-")
     return slug[:max_len].strip("-") or "clip"
@@ -77,7 +89,10 @@ def render_clip(
     vf = video_filter(settings, ass_name)
     if settings.hook_sfx and Path(settings.hook_sfx).exists():
         cmd += ["-i", str(Path(settings.hook_sfx).resolve())]
-        vf += ";[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0[a]"
+        if has_audio(source):
+            vf += ";[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0[a]"
+        else:  # silent source: amix would fail on the missing [0:a], so use the sound alone, padded to clip length
+            vf += f";[1:a]apad=whole_dur={highlight.duration:.3f}[a]"
         audio_map = "[a]"
     else:
         audio_map = "0:a?"

@@ -33,6 +33,7 @@ from .sources import download, live_status, record_live
 log = logging.getLogger("clipcast")
 
 LAYOUTS = ("blur", "crop", "zoom")
+SETTABLE = ("count", "angle", "layout", "gap")  # Draft fields a "set:" button may change
 COUNTS = (1, 3, 5, 8)
 GAPS = ("15m", "30m", "1h", "2h")
 URL_RE = re.compile(r"https?://\S+")
@@ -255,7 +256,13 @@ class Bot:
             return self.say(f"▶️ On it ({where}). I'll message you as it goes.")
         if kind == "set":
             field_, _, value = rest.partition(":")
-            setattr(d, field_, int(value) if field_ == "count" else value)
+            if field_ not in SETTABLE:  # only the card's own buttons, never e.g. url or platforms
+                return
+            if field_ == "count":
+                if not value.isdigit():
+                    return
+                value = int(value)
+            setattr(d, field_, value)
         elif data == "tog:review":
             d.review = not d.review
         elif kind == "tog" and rest in self.usable:
