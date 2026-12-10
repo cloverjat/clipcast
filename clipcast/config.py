@@ -77,7 +77,7 @@ def load_dotenv(path: str | Path = ".env") -> None:
     p = Path(path)
     if not p.exists():
         return
-    for line in p.read_text().splitlines():
+    for line in p.read_text(encoding="utf-8-sig").splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
@@ -90,7 +90,7 @@ def load_config(path: str | Path | None = "config.yaml") -> Config:
     cfg = Config()
     raw: dict[str, Any] = {}
     if path and Path(path).exists():
-        raw = yaml.safe_load(Path(path).read_text()) or {}
+        raw = yaml.safe_load(Path(path).read_text(encoding="utf-8-sig")) or {}
 
     if "workdir" in raw:
         cfg.workdir = Path(raw["workdir"])

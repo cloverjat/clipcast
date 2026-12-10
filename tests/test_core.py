@@ -194,3 +194,16 @@ def test_render_hook_sound_on_silent_video(tmp_path):
     settings = ClipSettings(width=270, height=480, layout="crop", hook_title=False, hook_sfx=str(sfx))
     out = render_clip(src, h, [], tmp_path / "out", settings)
     assert out.exists() and has_audio(out)
+
+
+def test_config_reads_utf8_with_bom(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_bytes("﻿CLIPCAST_TEST_TAG=café\n".encode())
+    cfg_file = tmp_path / "config.yaml"
+    cfg_file.write_bytes("﻿post:\n  hashtags: [café, naïve]\n".encode())
+    monkeypatch.delenv("CLIPCAST_TEST_TAG", raising=False)
+    cfg = load_config(cfg_file)
+    assert cfg.post.hashtags == ["café", "naïve"]
+    import os
+    assert os.environ["CLIPCAST_TEST_TAG"] == "café"
+    monkeypatch.delenv("CLIPCAST_TEST_TAG")

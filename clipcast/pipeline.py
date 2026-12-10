@@ -81,4 +81,8 @@ def post_due(cfg: Config, dry_run: bool = False, consume_dry_run: bool = False) 
         except PosterError as exc:
             q.mark_failed(job, str(exc))
             lines.append(f"[failed] {job.platform}: {exc}")
+        except Exception as exc:  # network drop, odd API reply: count it as a failed try, keep the loop alive
+            log.exception("posting to %s crashed", job.platform)
+            q.mark_failed(job, f"{type(exc).__name__}: {exc}")
+            lines.append(f"[failed] {job.platform}: {type(exc).__name__}: {exc}")
     return lines

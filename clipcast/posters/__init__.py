@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from .base import Poster, PosterError, PostResult
@@ -20,7 +21,11 @@ def active_platforms(names: list[str]) -> tuple[list[str], list[str]]:
     """Split requested platforms into (usable, blocked)."""
     usable, blocked = [], []
     for n in names:
-        if n in REGISTRY and REGISTRY[n].blocked:
+        if n not in REGISTRY:
+            logging.getLogger("clipcast").warning(
+                "unknown platform '%s' skipped. Available: %s", n, ", ".join(REGISTRY))
+            continue
+        if REGISTRY[n].blocked:
             blocked.append(n)
         else:
             usable.append(n)

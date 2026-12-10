@@ -1,6 +1,7 @@
 """Cut, reframe to vertical and burn captions with FFmpeg."""
 from __future__ import annotations
 
+import functools
 import re
 import shutil
 import subprocess
@@ -28,6 +29,16 @@ def has_audio(path: Path) -> bool:
         capture_output=True, text=True, check=False,
     )
     return bool(res.stdout.strip())
+
+
+@functools.cache
+def amix_has_normalize() -> bool:
+    """Newer FFmpeg lets amix keep each input at full volume. Older builds don't have the option."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    res = subprocess.run([ffmpeg, "-hide_banner", "-h", "filter=amix"], capture_output=True, text=True, check=False)
+    return "normalize" in res.stdout
 
 
 def slugify(text: str, max_len: int = 40) -> str:
@@ -90,7 +101,8 @@ def render_clip(
     if settings.hook_sfx and Path(settings.hook_sfx).exists():
         cmd += ["-i", str(Path(settings.hook_sfx).resolve())]
         if has_audio(source):
-            vf += ";[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0[a]"
+            norm = ":normalize=0" if amix_has_normalize() else ""
+            vf += f";[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0{norm}[a]"
         else:  # silent source: amix would fail on the missing [0:a], so use the sound alone, padded to clip length
             vf += f";[1:a]apad=whole_dur={highlight.duration:.3f}[a]"
         audio_map = "[a]"
