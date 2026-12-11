@@ -92,16 +92,32 @@ def _llm_pick(segments: list[Segment], clip: ClipSettings, ai: AISettings) -> li
         except (KeyError, TypeError, ValueError):
             continue
         start, end = snap_to_segments(segments, start, end)
+        if end - start > clip.max_seconds:
+            end = trim_to_segment_end(segments, start, start + clip.max_seconds)
         if end - start < clip.min_seconds * 0.8:
             continue
-        end = min(end, start + clip.max_seconds)
         text = " ".join(s.text for s in segments if s.start >= start - 0.01 and s.end <= end + 0.01)
         out.append(
-            Highlight(start, end, float(it.get("score", 5)), text, it.get("reason", ""), it.get("title", ""))
+            Highlight(start, end, _score(it.get("score")), text, str(it.get("reason") or ""), str(it.get("title") or ""))
         )
     if not out:
         raise LLMUnavailable("model returned no usable clips")
     return pick_non_overlapping(out, clip.count)
+
+
+def _score(value: object, default: float = 5.0) -> float:
+    """Models sometimes answer "8/10" or "high" instead of a number; don't let that crash the run."""
+    try:
+        return float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        match = re.search(r"\d+(?:\.\d+)?", str(value or ""))
+        return float(match.group()) if match else default
+
+
+def trim_to_segment_end(segments: list[Segment], start: float, limit: float) -> float:
+    """Latest sentence end at or before `limit`, so a too-long clip is shortened without cutting mid-word."""
+    ends = [seg.end for seg in segments if start < seg.end <= limit]
+    return max(ends) if ends else limit
 
 
 def snap_to_segments(segments: list[Segment], start: float, end: float) -> tuple[float, float]:

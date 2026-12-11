@@ -1,6 +1,7 @@
 """Cut, reframe to vertical and burn captions with FFmpeg."""
 from __future__ import annotations
 
+import functools
 import re
 import shutil
 import subprocess
@@ -16,6 +17,28 @@ def require_ffmpeg() -> str:
     if not path:
         raise SystemExit("FFmpeg not found. Install it from https://ffmpeg.org and make sure it's on your PATH.")
     return path
+
+
+def has_audio(path: Path) -> bool:
+    """True if the file has an audio stream. Assumes yes when ffprobe isn't around."""
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        return True
+    res = subprocess.run(
+        [ffprobe, "-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True, check=False,
+    )
+    return bool(res.stdout.strip())
+
+
+@functools.cache
+def amix_has_normalize() -> bool:
+    """Newer FFmpeg lets amix keep each input at full volume. Older builds don't have the option."""
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        return False
+    res = subprocess.run([ffmpeg, "-hide_banner", "-h", "filter=amix"], capture_output=True, text=True, check=False)
+    return "normalize" in res.stdout
 
 
 def slugify(text: str, max_len: int = 40) -> str:
@@ -77,7 +100,11 @@ def render_clip(
     vf = video_filter(settings, ass_name)
     if settings.hook_sfx and Path(settings.hook_sfx).exists():
         cmd += ["-i", str(Path(settings.hook_sfx).resolve())]
-        vf += ";[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0[a]"
+        if has_audio(source):
+            norm = ":normalize=0" if amix_has_normalize() else ""
+            vf += f";[0:a][1:a]amix=inputs=2:duration=first:dropout_transition=0{norm}[a]"
+        else:  # silent source: amix would fail on the missing [0:a], so use the sound alone, padded to clip length
+            vf += f";[1:a]apad=whole_dur={highlight.duration:.3f}[a]"
         audio_map = "[a]"
     else:
         audio_map = "0:a?"

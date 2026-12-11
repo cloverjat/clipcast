@@ -43,8 +43,19 @@ def download(url: str, out_dir: Path, max_height: int = 1080) -> SourceVideo:
     }
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=True)
-        path = Path(ydl.prepare_filename(info)).with_suffix(".mp4")
+        path = downloaded_path(info, Path(ydl.prepare_filename(info)))
     return SourceVideo(path, info.get("title", path.stem), url, info.get("id", path.stem))
+
+
+def downloaded_path(info: dict, guessed: Path) -> Path:
+    """Where yt-dlp actually saved the file. When the fallback format isn't merged the
+    file can be .webm or .mkv, so don't assume .mp4."""
+    for d in info.get("requested_downloads") or []:
+        fp = d.get("filepath")
+        if fp and Path(fp).exists():
+            return Path(fp)
+    mp4 = guessed.with_suffix(".mp4")
+    return mp4 if mp4.exists() or not guessed.exists() else guessed
 
 
 def platform_of(url: str) -> str:

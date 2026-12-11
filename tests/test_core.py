@@ -146,3 +146,64 @@ def test_render_real_clip(tmp_path, layout):
     assert (video["width"], video["height"]) == (540, 960)
     assert any(s["codec_type"] == "audio" for s in info["streams"])
     assert abs(float(info["format"]["duration"]) - 8) < 0.5
+
+
+def test_llm_pick_survives_odd_scores_and_trims_on_sentence_end(monkeypatch):
+    from clipcast import highlights
+
+    segs = [Segment(f"sentence {i}.", i * 10.0, i * 10.0 + 9.5) for i in range(10)]
+    reply = {"clips": [
+        {"start": 0, "end": 95, "score": "8/10", "title": "too long"},
+        {"start": "x", "end": 20},
+    ]}
+    monkeypatch.setattr(highlights, "chat_json", lambda *a, **k: reply)
+    clip = ClipSettings(count=2, min_seconds=15, max_seconds=59)
+    picks = highlights._llm_pick(segs, clip, AISettings(api_key="k"))
+    assert len(picks) == 1
+    p = picks[0]
+    assert p.score == 8.0
+    assert p.end == 49.5  # last sentence end within 59s, not a cut at 59.0
+    assert p.end - p.start <= clip.max_seconds
+
+
+def test_downloaded_path_uses_real_file(tmp_path):
+    from clipcast.sources.youtube import downloaded_path
+
+    webm = tmp_path / "abc.webm"
+    webm.write_bytes(b"x")
+    info = {"requested_downloads": [{"filepath": str(webm)}]}
+    assert downloaded_path(info, webm) == webm
+    assert downloaded_path({}, webm) == webm  # no .mp4 on disk, keep the real file
+    mp4 = tmp_path / "abc.mp4"
+    mp4.write_bytes(b"x")
+    assert downloaded_path({}, webm) == mp4
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+def test_render_hook_sound_on_silent_video(tmp_path):
+    from clipcast.render import has_audio, render_clip
+
+    src = tmp_path / "silent.mp4"
+    sfx = tmp_path / "whoosh.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "testsrc=size=640x360:rate=30:duration=6", "-c:v", "libx264", str(src)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "sine=frequency=880:duration=1", str(sfx)], check=True)
+    assert not has_audio(src)
+    h = Highlight(1, 5, 1, "test")
+    settings = ClipSettings(width=270, height=480, layout="crop", hook_title=False, hook_sfx=str(sfx))
+    out = render_clip(src, h, [], tmp_path / "out", settings)
+    assert out.exists() and has_audio(out)
+
+
+def test_config_reads_utf8_with_bom(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_bytes("﻿CLIPCAST_TEST_TAG=café\n".encode())
+    cfg_file = tmp_path / "config.yaml"
+    cfg_file.write_bytes("﻿post:\n  hashtags: [café, naïve]\n".encode())
+    monkeypatch.delenv("CLIPCAST_TEST_TAG", raising=False)
+    cfg = load_config(cfg_file)
+    assert cfg.post.hashtags == ["café", "naïve"]
+    import os
+    assert os.environ["CLIPCAST_TEST_TAG"] == "café"
+    monkeypatch.delenv("CLIPCAST_TEST_TAG")

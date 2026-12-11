@@ -30,3 +30,50 @@ def test_clip_queue_and_dry_run_post(tmp_path, monkeypatch):
     assert pipeline.queue_clips(clips, cfg) == 4
     lines = pipeline.post_due(cfg, dry_run=True)
     assert len(lines) == 2 and all(line.startswith("[dry-run]") for line in lines)
+
+
+def test_post_due_marks_crashing_poster_failed(tmp_path, monkeypatch):
+    from clipcast.queue import PostQueue
+
+    cfg = Config(workdir=tmp_path / "data")
+    clip = tmp_path / "c.mp4"
+    clip.write_bytes(b"x")
+    PostQueue(cfg.db_path).add(clip, "tiktok", "hi", 60)
+
+    class Boom:
+        def post(self, video, caption):
+            raise ConnectionError("network down")
+
+    monkeypatch.setattr(pipeline, "get_poster", lambda *a, **k: Boom())
+    lines = pipeline.post_due(cfg)
+    assert lines and lines[0].startswith("[failed] tiktok: ConnectionError")
+    assert PostQueue(cfg.db_path).due() == []  # pushed back for a later retry, not hammered every loop
+
+
+def test_unknown_platforms_are_skipped():
+    from clipcast.posters import active_platforms
+
+    assert active_platforms(["youtube", "youtub", "x"]) == (["youtube"], ["x"])
+
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="ffmpeg not installed")
+def test_hook_sound_keeps_voice_volume(tmp_path):
+    from clipcast.models import Highlight
+    from clipcast.render import render_clip
+
+    src, sfx = tmp_path / "talk.mp4", tmp_path / "hit.wav"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=24:duration=4",
+                    "-f", "lavfi", "-i", "sine=frequency=300:duration=4", "-c:v", "libx264", "-c:a", "aac",
+                    "-shortest", str(src)], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
+                    "-t", "3", str(sfx)], check=True)  # silent "sound effect": voice level should not change
+
+    def peak(path, start, dur):
+        res = subprocess.run(["ffmpeg", "-hide_banner", "-ss", str(start), "-t", str(dur), "-i", str(path),
+                              "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True)
+        return float(res.stderr.split("max_volume:")[1].split("dB")[0])
+
+    cfg = Config()
+    cfg.clip.width, cfg.clip.height, cfg.clip.hook_title, cfg.clip.hook_sfx = 180, 320, False, str(sfx)
+    out = render_clip(src, Highlight(0, 4, 1, "x"), [], tmp_path / "out", cfg.clip)
+    assert abs(peak(out, 0.2, 1) - peak(src, 0.2, 1)) < 2  # was about 6 dB quieter while the sound played
